@@ -33,7 +33,7 @@ export function toThreadRow(thread: Record<string, any>): ThreadRow {
   }
 
   return {
-    id: thread._id,
+    id: thread.id || thread._id,
     strategy_name: thread.display_name,
     dname_edit: { mode: false, text: thread.display_name },
     symbol: thread.settings?.symbol?.trading_symbol ?? null,

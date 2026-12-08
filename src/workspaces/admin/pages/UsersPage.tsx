@@ -15,9 +15,30 @@
  */
 
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, UserCheck, UserX, Edit, Trash2 } from "lucide-react";
+import {
+  Plus,
+  UserCheck,
+  UserX,
+  Edit,
+  Trash2,
+  AlertTriangle,
+  TrendingUp,
+  Building2,
+  Loader2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   EntityTable,
   EntityPage,
@@ -38,6 +59,7 @@ import { useAuth } from "@/contexts/AuthContext";
 export function UsersPage() {
   const { user: currentUser } = useAuth();
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -67,7 +89,7 @@ export function UsersPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: accountApi.deleteAccount,
+    mutationFn: (id: string) => accountApi.deleteAccount(id, false),
     onSuccess: () => {
       notify.success("User deleted successfully");
       qc.invalidateQueries({ queryKey: ["accounts"] });
@@ -97,10 +119,42 @@ export function UsersPage() {
     open: false,
     title: "",
     description: "",
-    onConfirm: () => {},
+    onConfirm: () => { },
     destructive: false,
     confirmLabel: "Confirm",
   });
+
+  // ── Dependency Warning state (when user has active threads or broker accounts) ──
+  const [dependencyWarning, setDependencyWarning] = useState<{
+    open: boolean;
+    user: Account | null;
+    message: string;
+    hasLiveThreads: boolean;
+    hasBrokerAccounts: boolean;
+  }>({
+    open: false,
+    user: null,
+    message: "",
+    hasLiveThreads: false,
+    hasBrokerAccounts: false,
+  });
+  const [isForceDeleting, setIsForceDeleting] = useState(false);
+
+  const handleForceDelete = async () => {
+    if (!dependencyWarning.user) return;
+    setIsForceDeleting(true);
+    try {
+      await accountApi.deleteAccount(dependencyWarning.user.id, true);
+      notify.success("User and all associated live threads (with data/files) & broker accounts deleted");
+      qc.invalidateQueries({ queryKey: ["accounts"] });
+      setDependencyWarning((s) => ({ ...s, open: false }));
+    } catch (err: any) {
+      const msg = err?.response?.data?.errors?.[0]?.message || "Failed to force delete user";
+      notify.error(msg);
+    } finally {
+      setIsForceDeleting(false);
+    }
+  };
 
   // ── Columns ────────────────────────────────────────────────────────────────
   const columns: EntityTableColumn<Account>[] = [
@@ -133,14 +187,13 @@ export function UsersPage() {
               setConfirmState({
                 open: true,
                 title: isActive ? "Deactivate user?" : "Activate user?",
-                description: `Are you sure you want to ${
-                  isActive ? "deactivate" : "activate"
-                } ${acc.user.full_name}?`,
+                description: `Are you sure you want to ${isActive ? "deactivate" : "activate"
+                  } ${acc.user.full_name}?`,
                 confirmLabel: isActive ? "Deactivate" : "Activate",
                 destructive: isActive,
                 onConfirm: async () => {
                   await activateMutation.mutateAsync({
-                    id: acc._id,
+                    id: acc.id,
                     state: isActive ? 0 : 1,
                   });
                   setConfirmState((s) => ({ ...s, open: false }));
@@ -180,14 +233,13 @@ export function UsersPage() {
         setConfirmState({
           open: true,
           title: activating ? "Activate user?" : "Deactivate user?",
-          description: `Are you sure you want to ${
-            activating ? "activate" : "deactivate"
-          } ${acc.user.full_name}?`,
+          description: `Are you sure you want to ${activating ? "activate" : "deactivate"
+            } ${acc.user.full_name}?`,
           confirmLabel: activating ? "Activate" : "Deactivate",
           destructive: !activating,
           onConfirm: async () => {
             await activateMutation.mutateAsync({
-              id: acc._id,
+              id: acc.id,
               state: activating ? 1 : 0,
             });
             setConfirmState((s) => ({ ...s, open: false }));
@@ -207,8 +259,30 @@ export function UsersPage() {
           confirmLabel: "Delete",
           destructive: true,
           onConfirm: async () => {
-            await deleteMutation.mutateAsync(acc._id);
-            setConfirmState((s) => ({ ...s, open: false }));
+            try {
+              await deleteMutation.mutateAsync(acc.id);
+              setConfirmState((s) => ({ ...s, open: false }));
+            } catch (err: any) {
+              setConfirmState((s) => ({ ...s, open: false }));
+              const errors = err?.response?.data?.errors ?? [];
+              const code = errors[0]?.code;
+              const msg = errors[0]?.message || "";
+              if (
+                code === "FAQ.0.1.4.4" ||
+                code === "FAQ.0.1.4.5" ||
+                code === "FAQ.0.1.4.6"
+              ) {
+                setDependencyWarning({
+                  open: true,
+                  user: acc,
+                  message: msg,
+                  hasLiveThreads: code === "FAQ.0.1.4.4" || code === "FAQ.0.1.4.6",
+                  hasBrokerAccounts: code === "FAQ.0.1.4.5" || code === "FAQ.0.1.4.6",
+                });
+              } else {
+                notify.error(msg || "Failed to delete user.");
+              }
+            }
           },
         });
       },
@@ -252,9 +326,9 @@ export function UsersPage() {
 
     if (editing) {
       const payload: UpdateAccountDTO = {
-        account_id: editing._id,
+        account_id: editing.id,
         user: {
-          _id: editing.user._id,
+          id: editing.user.id,
           full_name: formData.name,
           email: formData.email,
           phone: formData.phone,
@@ -301,7 +375,7 @@ export function UsersPage() {
         columns={columns}
         data={accounts}
         isLoading={isLoading}
-        rowKey="_id"
+        rowKey="id"
         rowActions={rowActions as any}
         pagination={{
           totalItems: totalCount,
@@ -336,22 +410,129 @@ export function UsersPage() {
         confirmLabel={confirmState.confirmLabel}
         isLoading={deleteMutation.isPending || activateMutation.isPending}
       />
+
+      {/* Dependency Warning & Force Delete Dialog */}
+      <Dialog
+        open={dependencyWarning.open}
+        onOpenChange={(o) => !isForceDeleting && setDependencyWarning((s) => ({ ...s, open: o }))}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <div className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5 shrink-0" />
+              <DialogTitle>User Has Active Dependencies</DialogTitle>
+            </div>
+            <DialogDescription className="pt-2 text-sm text-foreground">
+              Cannot delete user <span className="font-semibold">{dependencyWarning.user?.user.full_name}</span> directly because active resources are currently mapped to this account:
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 py-2 text-xs">
+            {dependencyWarning.hasLiveThreads && (
+              <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-destructive dark:border-destructive/40">
+                <p className="font-semibold flex items-center gap-1.5">
+                  <TrendingUp className="h-4 w-4" /> Active Strategy Threads Detected
+                </p>
+                <p className="mt-1 text-muted-foreground">
+                  ⚠️ Deleting strategy threads will permanently delete all related backend strategy data, logs, and state files on disk.
+                </p>
+              </div>
+            )}
+
+            {dependencyWarning.hasBrokerAccounts && (
+              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-amber-700 dark:text-amber-400">
+                <p className="font-semibold flex items-center gap-1.5">
+                  <Building2 className="h-4 w-4" /> Linked Broker Accounts Detected
+                </p>
+                <p className="mt-1 text-muted-foreground">
+                  Broker account configurations and credentials are mapped to this user.
+                </p>
+              </div>
+            )}
+
+            <div className="rounded-md bg-muted p-3 text-muted-foreground space-y-1.5">
+              <p className="font-medium text-foreground">Choose how to proceed:</p>
+              <ul className="list-disc pl-4 space-y-1">
+                <li>
+                  <span className="font-semibold text-destructive">Force Delete:</span> Force delete this user and automatically clean up all associated strategy threads (including disk files & logs) and broker accounts.
+                </li>
+                <li>
+                  <span className="font-semibold text-foreground">Manual Cleanup:</span> Navigate to the respective pages to inspect and remove them first, then return here to delete the user.
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between sm:space-x-2">
+            <div className="flex flex-wrap gap-2">
+              {dependencyWarning.hasLiveThreads && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setDependencyWarning((s) => ({ ...s, open: false }));
+                    navigate("/admin/strategy");
+                  }}
+                  disabled={isForceDeleting}
+                  className="gap-1 text-xs"
+                >
+                  <TrendingUp className="h-3.5 w-3.5" />
+                  Go to Strategies
+                </Button>
+              )}
+              {dependencyWarning.hasBrokerAccounts && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setDependencyWarning((s) => ({ ...s, open: false }));
+                    navigate("/admin/brokers");
+                  }}
+                  disabled={isForceDeleting}
+                  className="gap-1 text-xs"
+                >
+                  <Building2 className="h-3.5 w-3.5" />
+                  Go to Brokers
+                </Button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setDependencyWarning((s) => ({ ...s, open: false }))}
+                disabled={isForceDeleting}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                onClick={handleForceDelete}
+                disabled={isForceDeleting}
+                className="gap-1"
+              >
+                {isForceDeleting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Trash2 className="h-4 w-4" />
+                )}
+                Force Delete All
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
 // ── Inline modal (nested payload shape doesn't fit CrudModal/DynamicForm) ─────
-
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Loader2 } from "lucide-react";
 
 interface UserModalProps {
   open: boolean;

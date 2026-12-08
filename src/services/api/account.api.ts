@@ -13,11 +13,11 @@ import { CONSTANTS } from "@/lib/constants";
 // ── Types ────────────────────────────────────────────────────────────────────
 
 export interface Account {
-  _id: string;
+  id: string;
   state: string;               // "active" | "inactive"
   subscription_upto: string;
   user: {
-    _id: string;
+    id: string;
     full_name: string;
     email: string;
     phone: string;
@@ -37,7 +37,7 @@ export interface AddAccountDTO {
 export interface UpdateAccountDTO {
   account_id: string;
   user: {
-    _id: string;
+    id: string;
     full_name: string;
     email: string;
     phone: string;
@@ -74,14 +74,18 @@ export const accountApi = {
     apiRequest({ url: CONSTANTS.API.USERS.UPDATE_USER, data, method: "post", client: faqApi }),
 
   /** Angular uses GET with query params (not DELETE method) */
-  deleteAccount: (id: string) =>
-    apiRequest({ url: CONSTANTS.API.USERS.DELETE_USER, params: { _id: id }, client: faqApi }),
+  deleteAccount: (id: string, force?: boolean) =>
+    apiRequest({
+      url: CONSTANTS.API.USERS.DELETE_USER,
+      params: { id, ...(force ? { force: "true" } : {}) },
+      client: faqApi,
+    }),
 
-  /** Angular uses GET with query params {_id, state} */
+  /** Angular uses GET with query params {id, state} */
   activateAccount: (id: string, state: number) =>
     apiRequest({
       url: CONSTANTS.API.USERS.ACTIVATE_USER,
-      params: { _id: id, state },
+      params: { id, state },
       client: faqApi,
     }),
 

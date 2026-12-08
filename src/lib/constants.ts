@@ -8,8 +8,38 @@ export const CONSTANTS = {
 
   // ── API endpoint paths ─────────────────────────────────────────────────────
   API: {
-    LOGOUT: "auth/logout/",
-    LOGIN:  "auth/login/",
+    LOGOUT: "auth/logout",
+    LOGIN:  "login",
+
+    // ── Auth endpoints (accounts app) ────────────────────────────────────────
+    AUTH: {
+      LOGIN:           "login",
+      REGISTER:        "register",
+      FORGOT_PASSWORD: "forgot-password",
+      RESET_PASSWORD:  "reset-password",
+      CHANGE_PASSWORD: "auth/change-password",
+      ME:              "me",
+      LOGOUT:          "auth/logout",
+    },
+
+    // ── Credits (self-service) ────────────────────────────────────────────────
+    CREDITS: {
+      ADD:     "me/credits/add",
+      HISTORY: "me/credits/history",
+      BALANCE: "me/credits/balance",
+    },
+
+    // ── Admin ────────────────────────────────────────────────────────────────
+    ADMIN: {
+      ADD_USER:        "admin/users",
+      ADD_CREDITS:     "admin/users/:id/credits/add",
+      CREDIT_HISTORY:  "admin/users/:id/credits/history",
+      CREDIT_BALANCE:  "admin/users/:id/credits/balance",
+      RESET_PASSWORD:  "admin/users/:id/reset-password",
+    },
+
+    // ── Health ────────────────────────────────────────────────────────────────
+    HEALTH: "health",
 
     APP: {
       APP_STATE: "app/state",
@@ -201,25 +231,25 @@ export const CONSTANTS = {
 
   // ── Misc defaults ──────────────────────────────────────────────────────────
   DEFAULT: {
-    BROKER:   { _id: "select", name: "Broker",    disabled: true },
-    EXCHANGE: { _id: "select", name: "Exchange" },
-    SEGMENT:  { _id: "select", name: "Segment"  },
-    INTERVAL: { _id: 0,        name: "Interval"  },
-    STRATEGY: { _id: "select", display_name: "Strategy", name: "Strategy", disabled: true },
-    SYMBOL:   { _id: "select", name: "Symbol", trading_symbol: "Symbol", disabled: true },
-    USER:     { full_name: "Select", _id: 0 },
+    BROKER:   { id: "select", name: "Broker",    disabled: true },
+    EXCHANGE: { id: "select", name: "Exchange" },
+    SEGMENT:  { id: "select", name: "Segment"  },
+    INTERVAL: { id: 0,        name: "Interval"  },
+    STRATEGY: { id: "select", display_name: "Strategy", name: "Strategy", disabled: true },
+    SYMBOL:   { id: "select", name: "Symbol", trading_symbol: "Symbol", disabled: true },
+    USER:     { full_name: "Select", id: 0 },
   },
 
   INTERVALS: [
-    { name: "1m",  _id: 1  },
-    { name: "2m",  _id: 2  },
-    { name: "3m",  _id: 3  },
-    { name: "4m",  _id: 4  },
-    { name: "5m",  _id: 5  },
-    { name: "10m", _id: 10 },
-    { name: "15m", _id: 15 },
-    { name: "30m", _id: 30 },
-    { name: "1h",  _id: 60 },
+    { name: "1m",  id: 1  },
+    { name: "2m",  id: 2  },
+    { name: "3m",  id: 3  },
+    { name: "4m",  id: 4  },
+    { name: "5m",  id: 5  },
+    { name: "10m", id: 10 },
+    { name: "15m", id: 15 },
+    { name: "30m", id: 30 },
+    { name: "1h",  id: 60 },
   ],
 
   DAYS: ["MON", "TUE", "WED", "THUR", "FRI", "SAT"],
@@ -245,39 +275,39 @@ export const CONSTANTS = {
 
   // ── ORB strategy enums ─────────────────────────────────────────────────────
   ORB_REENTRY_ON_TYPES: [
-    { name: "Both",   _id: "both" },
-    { name: "SL",     _id: "sl"   },
-    { name: "Target", _id: "tgt"  },
+    { name: "Both",   id: "both" },
+    { name: "SL",     id: "sl"   },
+    { name: "Target", id: "tgt"  },
   ],
 
   ORB_REENTRY_WHAT_TYPES: [
-    { name: "Other Leg",  _id: "other_leg"  },
-    { name: "Same Leg",   _id: "same_leg"   },
-    { name: "Both Legs",  _id: "both_legs"  },
+    { name: "Other Leg",  id: "other_leg"  },
+    { name: "Same Leg",   id: "same_leg"   },
+    { name: "Both Legs",  id: "both_legs"  },
   ],
 
   ORB_REENTRY_FREQ_TYPES: [
-    { name: "Per Leg",   _id: "per_leg"   },
-    { name: "Both Legs", _id: "both_legs" },
+    { name: "Per Leg",   id: "per_leg"   },
+    { name: "Both Legs", id: "both_legs" },
   ],
 
   ORB_RUNMODE_TELEGRAM_TYPES: [
-    { name: "Channel", _id: "channel" },
-    { name: "User",    _id: "user"    },
+    { name: "Channel", id: "channel" },
+    { name: "User",    id: "user"    },
   ],
 
   ORB_SS_SEGMENTS: [
-    { name: "Spot",    _id: "spot"    },
-    { name: "Options", _id: "options" },
+    { name: "Spot",    id: "spot"    },
+    { name: "Options", id: "options" },
   ],
 
   VALUE_TYPES: [
-    { name: "Points",  _id: "pts",     default: false },
-    { name: "Percent", _id: "percent", default: true, default_value: 10 },
+    { name: "Points",  id: "pts",     default: false },
+    { name: "Percent", id: "percent", default: true, default_value: 10 },
   ],
 
   SCRIPT_TYPES: [
-    { name: "Internal", _id: "internal", default: true  },
-    { name: "External", _id: "external", default: false },
+    { name: "Internal", id: "internal", default: true  },
+    { name: "External", id: "external", default: false },
   ],
 } as const;

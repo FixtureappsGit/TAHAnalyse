@@ -75,8 +75,8 @@ export function InstrumentPage() {
   const totalCount = instrumentData?.total_count ?? 0;
 
   const { data: expiryDates = [], refetch: refetchExpiry } = useQuery({
-    queryKey: ["instrument-expiry", expiryInstrument?._id, expiryForm.year, expiryForm.month],
-    queryFn: () => instrumentApi.listInstrumentsExpiry(expiryInstrument._id, expiryForm.year, expiryForm.month),
+    queryKey: ["instrument-expiry", expiryInstrument?.id, expiryForm.year, expiryForm.month],
+    queryFn: () => instrumentApi.listInstrumentsExpiry(expiryInstrument.id, expiryForm.year, expiryForm.month),
     enabled: !!expiryInstrument,
     select: (data: any) => data.dates ?? [],
   });
@@ -121,7 +121,7 @@ export function InstrumentPage() {
       icon: <Power className="h-4 w-4" />,
       onClick: (r: any) => {
         const activating = r.state !== "active";
-        setConfirmState({ open: true, title: activating ? "Activate?" : "Deactivate?", description: `${activating ? "Activate" : "Deactivate"} ${r.name}?`, confirmLabel: activating ? "Activate" : "Deactivate", destructive: !activating, onConfirm: async () => { await activateMutation.mutateAsync({ id: r._id, state: activating ? 1 : 0 }); setConfirmState({ open: false }); } });
+        setConfirmState({ open: true, title: activating ? "Activate?" : "Deactivate?", description: `${activating ? "Activate" : "Deactivate"} ${r.name}?`, confirmLabel: activating ? "Activate" : "Deactivate", destructive: !activating, onConfirm: async () => { await activateMutation.mutateAsync({ id: r.id, state: activating ? 1 : 0 }); setConfirmState({ open: false }); } });
       },
     },
   ];
@@ -130,7 +130,7 @@ export function InstrumentPage() {
     if (!form.name || !form.display_name || !form.symbol) { notify.error("Name, display name, and symbol are required."); return; }
     const payload = { name: form.name, display_name: form.display_name, symbol: form.symbol, contract_details: { derivative_name: form.derivative_name, spot_name: form.spot_name }, instrument_details: {} };
     if (editingInstrument) {
-      await updateMutation.mutateAsync({ instrument_id: editingInstrument._id, ...payload });
+      await updateMutation.mutateAsync({ instrument_id: editingInstrument.id, ...payload });
     } else {
       await addMutation.mutateAsync(payload);
     }
@@ -146,7 +146,7 @@ export function InstrumentPage() {
         }
       />
 
-      <EntityTable columns={columns} data={instruments} isLoading={isLoading} rowKey="_id" rowActions={rowActions as any}
+      <EntityTable columns={columns} data={instruments} isLoading={isLoading} rowKey="id" rowActions={rowActions as any}
         pagination={{
           totalItems: totalCount,
           itemsPerPage: pageSize,
@@ -198,7 +198,7 @@ export function InstrumentPage() {
                   <SelectContent>{EXPIRY_TYPES.map((t) => <SelectItem key={t.id} value={String(t.id)}>{t.label}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-              <Button onClick={() => addExpiryMutation.mutate({ instrument_id: expiryInstrument._id, year: expiryForm.year, month: expiryForm.month, dates: [{ date: expiryForm.expiry_date, expiry: expiryForm.expiry_type }] })} disabled={addExpiryMutation.isPending} className="gap-2">
+              <Button onClick={() => addExpiryMutation.mutate({ instrument_id: expiryInstrument.id, year: expiryForm.year, month: expiryForm.month, dates: [{ date: expiryForm.expiry_date, expiry: expiryForm.expiry_type }] })} disabled={addExpiryMutation.isPending} className="gap-2">
                 {addExpiryMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                 Add
               </Button>
@@ -218,7 +218,7 @@ export function InstrumentPage() {
                         <TableCell>
                           <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => {
                             const parts = exp.date.split("-");
-                            deleteExpiryMutation.mutate({ instrument_id: expiryInstrument._id, year: parts[0], month: parts[1], dates: exp.date });
+                            deleteExpiryMutation.mutate({ instrument_id: expiryInstrument.id, year: parts[0], month: parts[1], dates: exp.date });
                           }}>
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>

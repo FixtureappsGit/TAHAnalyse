@@ -58,7 +58,7 @@ export function BrokerSelector({
       </SelectTrigger>
       <SelectContent>
         {brokers.map((ba) => (
-          <SelectItem key={ba._id} value={ba._id}>
+          <SelectItem key={ba.id} value={ba.id}>
             {ba.name}/{ba.client_id}
           </SelectItem>
         ))}

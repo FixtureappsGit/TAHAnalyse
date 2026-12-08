@@ -2,12 +2,13 @@
 
 export interface BrokerAccount {
   _id: string;
+  id: string;
   name: string;
-  client_id: string;
-  /** e.g. 'alice_blue', 'angel_broking' */
-  bname: string;
+  api_name: string;
+  /** params JSON — contains client_id, app_id, etc. */
+  params: Record<string, unknown>;
   state: "active" | "inactive";
-  acc_id: string;
+  subscription_upto: string;
 }
 
 export interface AddBrokerDTO {
@@ -20,10 +21,10 @@ export interface AddBrokerDTO {
 }
 
 export interface UpdateBrokerDTO extends AddBrokerDTO {
-  _id: string;
+  id: string;
 }
 
 export interface ConnectBrokerDTO {
-  _id: string;
+  id: string;
   bname: string;
 }

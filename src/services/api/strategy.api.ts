@@ -13,7 +13,7 @@ import { CONSTANTS } from "@/lib/constants";
 import { StrategyTypeDefinition, AddStrategyTypeDTO, UpdateStrategyTypeDTO } from "@/types/strategy-type";
 
 export interface StrategyEntity {
-  _id: string;
+  id: string;
   name: string;
   display_name: string;
   type: string;
@@ -58,7 +58,7 @@ export const strategyApi = {
   updateStrategyState: (id: string, state: string) =>
     apiRequest({
       url: CONSTANTS.API.STRATEGY.UPDATE_STRATEGY_STATE,
-      data: { _id: id, state },
+      data: { id, state },
       method: "put",
       client: faqApi,
     }),
@@ -66,14 +66,14 @@ export const strategyApi = {
   updateStrategyScope: (id: string, scope: string) =>
     apiRequest({
       url: CONSTANTS.API.STRATEGY.UPDATE_STRATEGY_SCOPE,
-      data: { _id: id, scope },
+      data: { id, scope },
       method: "put",
       client: faqApi,
     }),
 
   /** Fixed: Angular used delete(url, data) which treated data as base_url.
-   *  Now sends DELETE with _id as query param. */
+   *  Now sends DELETE with id as query param. */
   deleteStrategy: (id: string) =>
-    faqApi.delete(`${CONSTANTS.API.STRATEGY.DELETE_STRATEGY}`, { params: { _id: id } })
+    faqApi.delete(`${CONSTANTS.API.STRATEGY.DELETE_STRATEGY}`, { params: { id } })
       .then((res) => res.data),
 };

@@ -37,8 +37,8 @@ import {
 import { Loader2 } from "lucide-react";
 
 const LOG_TYPES = [
-  { name: "State", _id: "state" },
-  { name: "Logs", _id: "log" },
+  { name: "State", id: "state" },
+  { name: "Logs", id: "log" },
 ];
 
 const SHORT_COLUMNS = [
@@ -160,7 +160,7 @@ export function LogsPage() {
               <Select value={selectedLogType} onValueChange={setSelectedLogType}>
                 <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {LOG_TYPES.map((lt) => <SelectItem key={lt._id} value={lt._id}>{lt.name}</SelectItem>)}
+                  {LOG_TYPES.map((lt) => <SelectItem key={lt.id} value={lt.id}>{lt.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -180,7 +180,7 @@ export function LogsPage() {
               <SelectTrigger className="w-52"><SelectValue placeholder="Select thread" /></SelectTrigger>
               <SelectContent>
                 {threads.map((t: any) => (
-                  <SelectItem key={t._id} value={t._id}>{t.display_name}</SelectItem>
+                  <SelectItem key={t.id} value={t.id}>{t.display_name}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

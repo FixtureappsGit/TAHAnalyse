@@ -11,7 +11,7 @@ import { apiRequest } from "./helper";
 import { CONSTANTS } from "@/lib/constants";
 
 export interface ThreadRaw {
-  _id: string;
+  id: string;
   display_name: string;
   state: "running" | "stopped";
   status: "enabled" | "disabled";

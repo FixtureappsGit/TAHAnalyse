@@ -158,7 +158,7 @@ export function StrategyEntityPage() {
           destructive: !activating,
           onConfirm: async () => {
             await stateMutation.mutateAsync({
-              id: s._id,
+              id: s.id,
               state: activating ? "active" : "inactive",
             });
             setConfirmState((st) => ({ ...st, open: false }));
@@ -180,7 +180,7 @@ export function StrategyEntityPage() {
           destructive: false,
           onConfirm: async () => {
             await scopeMutation.mutateAsync({
-              id: s._id,
+              id: s.id,
               scope: makingPublic ? "public" : "private",
             });
             setConfirmState((st) => ({ ...st, open: false }));
@@ -200,7 +200,7 @@ export function StrategyEntityPage() {
           confirmLabel: "Delete",
           destructive: true,
           onConfirm: async () => {
-            await deleteMutation.mutateAsync(s._id);
+            await deleteMutation.mutateAsync(s.id);
             setConfirmState((st) => ({ ...st, open: false }));
           },
         });
@@ -265,7 +265,7 @@ export function StrategyEntityPage() {
     };
 
     if (editing) {
-      await updateMutation.mutateAsync({ ...payload, strategy_id: editing._id });
+      await updateMutation.mutateAsync({ ...payload, strategy_id: editing.id });
     } else {
       await addMutation.mutateAsync(payload);
     }
@@ -288,7 +288,7 @@ export function StrategyEntityPage() {
         columns={columns}
         data={strategies}
         isLoading={isLoading}
-        rowKey="_id"
+        rowKey="id"
         rowActions={rowActions as any}
         pagination={{
           totalItems: totalCount,
@@ -339,7 +339,7 @@ export function StrategyEntityPage() {
                 </SelectTrigger>
                 <SelectContent>
                   {CONSTANTS.SCRIPT_TYPES.map((st) => (
-                    <SelectItem key={st._id} value={st._id}>{st.name}</SelectItem>
+                    <SelectItem key={st.id} value={st.id}>{st.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

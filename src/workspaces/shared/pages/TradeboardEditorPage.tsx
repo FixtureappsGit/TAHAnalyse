@@ -127,7 +127,7 @@ export function TradeboardEditorPage({ basePath }: { basePath: string }) {
     const ba = bas[0];
     setForm((f) => ({
       ...f,
-      users: [...f.users, { ba, broker_acc_id: ba._id, client_id: ba.params?.client_id, quantity: f.quantity }],
+      users: [...f.users, { ba, broker_acc_id: ba.id || ba._id, client_id: ba.params?.client_id, quantity: f.quantity }],
     }));
   };
 

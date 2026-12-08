@@ -3,7 +3,7 @@
 export type ThreadState = "running" | "stopped";
 
 export interface Thread {
-  _id: string;
+  id: string;
   /** Display name (editable inline) */
   display_name: string;
   strategy_name: string;

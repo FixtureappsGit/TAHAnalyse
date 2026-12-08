@@ -33,5 +33,5 @@ export interface AddTradeboardDTO {
 }
 
 export interface UpdateTradeboardDTO extends AddTradeboardDTO {
-  _id?: string;
+  id?: string;
 }

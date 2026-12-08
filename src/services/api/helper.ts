@@ -9,8 +9,8 @@ export interface ApiRequestConfig<T> {
   headers?: Record<string, string>;
   /**
    * Which Axios client to use.
-   * Defaults to faqApi (Django primary).
-   * Pass ginApi for Gin backend calls.
+   * Defaults to faqApi (Django primary — all /api/ endpoints).
+   * Use contApi/orderApi/reportApi for their respective microservices.
    */
   client?: AxiosInstance;
 }

@@ -19,8 +19,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { accountApi } from "@/services/api/account.api";
 
 interface Account {
-  _id: string;
-  user: { _id: string; full_name: string };
+  id: string;
+  user: { id: string; full_name: string };
 }
 
 interface Props {
@@ -63,7 +63,7 @@ export function UserSelector({
           <SelectItem value="all">{allLabel}</SelectItem>
         )}
         {(accounts as Account[]).map((acc) => (
-          <SelectItem key={acc._id} value={acc._id}>
+          <SelectItem key={acc.id} value={acc.id}>
             {acc.user.full_name}
           </SelectItem>
         ))}

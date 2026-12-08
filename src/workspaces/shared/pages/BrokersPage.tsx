@@ -15,7 +15,7 @@
 
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Edit, Trash2, Link2, Wallet, Eye, EyeOff } from "lucide-react";
+import { Plus, Edit, Trash2, Link2, Wallet, Eye, EyeOff, UserCheck, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -54,13 +54,13 @@ import { brokerApi } from "@/services/api/broker.api";
 import { notify, PageHeader, ConfirmDialog, StatusBadge, UserSelector, useAccounts } from "@/workspaces/shared";
 
 const BROKERS = [
-  { display_name: "Aliceblue", name: "ALICE_BLUE", _id: 0 },
-  { display_name: "Angel", name: "ANGEL_BROKING", _id: 1 },
+  { display_name: "Aliceblue", name: "ALICE_BLUE", id: 0 },
+  { display_name: "Angel", name: "ANGEL_BROKING", id: 1 },
 ];
 
 const LOGIN_TYPES = [
-  { name: "Auto", _id: 0 },
-  { name: "Manual", _id: 1 },
+  { name: "Auto", id: 0 },
+  { name: "Manual", id: 1 },
 ];
 
 export function BrokersPage() {
@@ -79,7 +79,7 @@ export function BrokersPage() {
   const { data: accounts = [] } = useAccounts();
   useEffect(() => {
     if (isAdmin && !selectedUserId && accounts.length > 0) {
-      setSelectedUserId(accounts[0]._id);
+      setSelectedUserId(accounts[0].id);
     }
   }, [isAdmin, selectedUserId, accounts]);
 
@@ -134,17 +134,38 @@ export function BrokersPage() {
     },
   });
 
+  const [confirmStatus, setConfirmStatus] = useState<{
+    open: boolean;
+    broker: any;
+    targetState: "active" | "inactive";
+  }>({
+    open: false,
+    broker: null,
+    targetState: "active",
+  });
+
   const showFunds = async (broker: any) => {
     try {
-      const res = await brokerApi.getProfile({ _id: broker._id } as any);
-      if (res.funds?.available_margin) {
-        setFundsShown((prev) => ({ ...prev, [broker._id]: res.funds.available_margin }));
+      const brokerId = broker.id || broker._id;
+      const res = await brokerApi.getProfile({ id: brokerId, acc_id: brokerId });
+      if (res.funds?.available_margin !== undefined) {
+        setFundsShown((prev) => ({ ...prev, [brokerId]: res.funds.available_margin }));
       } else {
         notify.info("Funds data not available");
       }
-    } catch {
-      notify.error("Failed to fetch funds");
+    } catch (err: any) {
+      const msg = err?.response?.data?.errors?.[0]?.message || "Failed to fetch funds";
+      notify.error(msg);
     }
+  };
+
+  const handleToggleState = (broker: any) => {
+    const isAct = broker.state === "active";
+    setConfirmStatus({
+      open: true,
+      broker,
+      targetState: isAct ? "inactive" : "active",
+    });
   };
 
   // ── Form state ─────────────────────────────────────────────────────────────
@@ -171,7 +192,7 @@ export function BrokersPage() {
   const openEdit = (broker: any) => {
     setEditingBroker(broker);
     setForm({
-      broker_name: BROKERS.find((b) => b.name.toLowerCase() === broker.name?.toLowerCase())?._id ?? 0,
+      broker_name: BROKERS.find((b) => b.name.toLowerCase() === broker.name?.toLowerCase())?.id ?? 0,
       app_id: broker.params?.app_id ?? "",
       client_id: broker.params?.client_id ?? "",
       client_secret: broker.params?.client_secret ?? "",
@@ -186,7 +207,7 @@ export function BrokersPage() {
   };
 
   const handleSave = async () => {
-    const selectedBroker = BROKERS.find((b) => b._id === form.broker_name);
+    const selectedBroker = BROKERS.find((b) => b.id === form.broker_name);
     if (!selectedBroker) return;
 
     // Inc-9: only Alice Blue is configured
@@ -211,8 +232,8 @@ export function BrokersPage() {
 
     if (editingBroker) {
       await updateMutation.mutateAsync({
-        _id: editingBroker._id,
-        name: selectedBroker.name,
+        id: editingBroker.id || editingBroker._id,
+        name: selectedBroker.name.toLowerCase(),
         params,
         subscription_upto: form.valid_upto,
         state: form.state,
@@ -220,7 +241,7 @@ export function BrokersPage() {
     } else {
       await addMutation.mutateAsync({
         account_id: accId,
-        name: selectedBroker.name,
+        name: selectedBroker.name.toLowerCase(),
         params,
         subscription_upto: form.valid_upto,
         state: form.state,
@@ -273,47 +294,72 @@ export function BrokersPage() {
                   </TableCell>
                 </TableRow>
               ) : (
-                brokers.map((ba: any) => (
-                  <TableRow key={ba._id}>
-                    <TableCell className="font-medium">{ba.name}</TableCell>
-                    <TableCell>{ba.params?.client_id ?? "—"}</TableCell>
-                    <TableCell><StatusBadge status={ba.state === "active" ? "active" : "inactive"} /></TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{ba.subscription_upto || "—"}</TableCell>
-                    <TableCell>
-                      {fundsShown[ba._id] !== undefined ? (
-                        <span className="text-sm font-medium">{fundsShown[ba._id]}</span>
-                      ) : (
-                        <Button variant="ghost" size="sm" className="gap-1" onClick={() => showFunds(ba)}>
-                          <Wallet className="h-3.5 w-3.5" />
-                          Show
-                        </Button>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4" />
+                brokers.map((ba: any) => {
+                  const bId = ba.id || ba._id;
+                  return (
+                    <TableRow key={bId}>
+                      <TableCell className="font-medium">{ba.name}</TableCell>
+                      <TableCell>{ba.params?.client_id ?? "—"}</TableCell>
+                      <TableCell>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleState(ba)}
+                          className="inline-flex cursor-pointer hover:opacity-80 transition-opacity"
+                          title={ba.state === "active" ? "Click to deactivate" : "Click to activate"}
+                        >
+                          <StatusBadge status={ba.state === "active" ? "active" : "inactive"} />
+                        </button>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{ba.subscription_upto || "—"}</TableCell>
+                      <TableCell>
+                        {fundsShown[bId] !== undefined ? (
+                          <span className="text-sm font-medium">{fundsShown[bId]}</span>
+                        ) : (
+                          <Button variant="ghost" size="sm" className="gap-1" onClick={() => showFunds(ba)}>
+                            <Wallet className="h-3.5 w-3.5" />
+                            Show
                           </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => openEdit(ba)}>
-                            <Edit className="mr-2 h-4 w-4" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => connectMutation.mutate({ _id: ba._id, bname: ba.name } as any)} disabled={connectMutation.isPending}>
-                            <Link2 className="mr-2 h-4 w-4" />
-                            Connect
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setConfirmDelete(ba)}>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleToggleState(ba)}>
+                              {ba.state === "active" ? (
+                                <>
+                                  <UserX className="mr-2 h-4 w-4" />
+                                  Deactivate
+                                </>
+                              ) : (
+                                <>
+                                  <UserCheck className="mr-2 h-4 w-4" />
+                                  Activate
+                                </>
+                              )}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openEdit(ba)}>
+                              <Edit className="mr-2 h-4 w-4" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => connectMutation.mutate({ id: bId, bname: ba.name } as any)} disabled={connectMutation.isPending}>
+                              <Link2 className="mr-2 h-4 w-4" />
+                              Connect
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setConfirmDelete(ba)}>
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
               )}
             </TableBody>
           </Table>
@@ -335,17 +381,11 @@ export function BrokersPage() {
                 </SelectTrigger>
                 <SelectContent>
                   {BROKERS.map((b) => (
-                    <SelectItem key={b._id} value={String(b._id)}>{b.display_name}</SelectItem>
+                    <SelectItem key={b.id} value={String(b.id)}>{b.display_name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            {isAdmin && (
-              <div className="space-y-1">
-                <Label>Account ID</Label>
-                <Input value={accId} disabled />
-              </div>
-            )}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
                 <Label>App ID *</Label>
@@ -394,7 +434,7 @@ export function BrokersPage() {
                   </SelectTrigger>
                   <SelectContent>
                     {LOGIN_TYPES.map((lt) => (
-                      <SelectItem key={lt._id} value={String(lt._id)}>{lt.name}</SelectItem>
+                      <SelectItem key={lt.id} value={String(lt.id)}>{lt.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -435,12 +475,34 @@ export function BrokersPage() {
         title="Delete broker?"
         description={`Are you sure you want to delete this broker account? This cannot be undone.`}
         onConfirm={async () => {
-          if (confirmDelete) await deleteMutation.mutateAsync(confirmDelete._id);
+          if (confirmDelete) await deleteMutation.mutateAsync(confirmDelete.id || confirmDelete._id);
           setConfirmDelete(null);
         }}
         confirmLabel="Delete"
         destructive
         isLoading={deleteMutation.isPending}
+      />
+
+      <ConfirmDialog
+        open={confirmStatus.open}
+        onOpenChange={(o) => !o && setConfirmStatus((s) => ({ ...s, open: false }))}
+        title={confirmStatus.targetState === "active" ? "Activate broker account?" : "Deactivate broker account?"}
+        description={`Are you sure you want to ${confirmStatus.targetState === "active" ? "activate" : "deactivate"} this broker account (${confirmStatus.broker?.name ?? ""})?`}
+        confirmLabel={confirmStatus.targetState === "active" ? "Activate" : "Deactivate"}
+        destructive={confirmStatus.targetState !== "active"}
+        onConfirm={async () => {
+          if (!confirmStatus.broker) return;
+          const bId = confirmStatus.broker.id || confirmStatus.broker._id;
+          await updateMutation.mutateAsync({
+            id: bId,
+            name: confirmStatus.broker.name,
+            params: confirmStatus.broker.params,
+            subscription_upto: confirmStatus.broker.subscription_upto || "",
+            state: confirmStatus.targetState,
+          } as any);
+          setConfirmStatus((s) => ({ ...s, open: false }));
+        }}
+        isLoading={updateMutation.isPending}
       />
     </div>
   );

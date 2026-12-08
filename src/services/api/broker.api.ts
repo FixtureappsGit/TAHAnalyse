@@ -31,12 +31,12 @@ export const brokerApi = {
     apiRequest({ url: CONSTANTS.API.BROKER.UPDATE_BROKER, data, method: "put", client: faqApi }),
 
   deleteBroker: (id: string) =>
-    apiRequest({ url: CONSTANTS.API.BROKER.DELETE_BROKER, params: { _id: id }, client: faqApi }),
+    apiRequest({ url: CONSTANTS.API.BROKER.DELETE_BROKER, params: { id }, client: faqApi }),
 
   connectBroker: (data: ConnectBrokerDTO) =>
-    apiRequest({ url: CONSTANTS.API.BROKER.CONNECT_BROKER, params: { _id: data._id, bname: data.bname }, client: faqApi }),
+    apiRequest({ url: CONSTANTS.API.BROKER.CONNECT_BROKER, params: { id: data.id, bname: data.bname }, client: faqApi }),
 
-  getProfile: (params: { acc_id?: string }) =>
+  getProfile: (params: { id?: string; acc_id?: string }) =>
     apiRequest({ url: CONSTANTS.API.USERS.GET_PROFILE, params, client: faqApi }),
 
   /** Uses contApi (CONT_BASE_URL) — Zerodha OAuth login URL */

@@ -1,7 +1,7 @@
 // ── Instrument (instrument/*) ─────────────────────────────────────────────────
 
 export interface Instrument {
-  _id: string;
+  id: string;
   name: string;
   display_name: string;
   symbol: string;
@@ -11,7 +11,7 @@ export interface Instrument {
 }
 
 export interface InstrumentExpiry {
-  _id: string;
+  id: string;
   instrument_id: string;
   year: number;
   month: number;
@@ -27,7 +27,7 @@ export interface AddInstrumentDTO {
 }
 
 export interface UpdateInstrumentDTO extends AddInstrumentDTO {
-  _id: string;
+  id: string;
 }
 
 export interface AddInstrumentExpiryDTO {

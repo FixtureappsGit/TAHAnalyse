@@ -16,7 +16,7 @@ export type StrategyScope = "public" | "private";
 export type StrategyBuilderMode = "indicator" | "layout" | "combined";
 
 export interface StrategyTypeDefinition {
-  _id: string;
+  id: string;
   name: string;
   display_name: string;
   script_type: StrategyScriptType;
@@ -40,15 +40,15 @@ export interface AddStrategyTypeDTO {
 }
 
 export interface UpdateStrategyTypeDTO extends AddStrategyTypeDTO {
-  _id: string;
+  id: string;
 }
 
 export interface UpdateStrategyStateDTO {
-  _id: string;
+  id: string;
   state: "active" | "inactive";
 }
 
 export interface UpdateStrategyScopeDTO {
-  _id: string;
+  id: string;
   scope: StrategyScope;
 }

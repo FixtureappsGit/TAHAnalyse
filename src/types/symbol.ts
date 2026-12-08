@@ -1,17 +1,17 @@
 // ── Symbols / Contracts ───────────────────────────────────────────────────────
 
 export interface Exchange {
-  _id: string;
+  id: string;
   name: string;
 }
 
 export interface Segment {
-  _id: string;
+  id: string;
   name: string;
 }
 
 export interface TradingSymbol {
-  _id: string;
+  id: string;
   name: string;
   trading_symbol: string;
 }

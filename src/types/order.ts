@@ -1,7 +1,7 @@
 // ── Order & Position (order, position — ORDER_BASE_URL) ───────────────────────
 
 export interface Order {
-  _id: string;
+  id: string;
   order_id: string;
   symbol: string;
   side: "BUY" | "SELL";
@@ -14,7 +14,7 @@ export interface Order {
 }
 
 export interface Position {
-  _id: string;
+  id: string;
   symbol: string;
   side: "BUY" | "SELL";
   qty: number;

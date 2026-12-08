@@ -61,6 +61,14 @@ export interface FieldDefinition {
   disabled?: boolean;
   /** Help text shown below the input */
   description?: string;
+  /** Visual rendering variant for boolean fields */
+  variant?: "default" | "pill";
+  /** Compact label (e.g. "Mon") used for pill variants */
+  shortLabel?: string;
+  /** Dynamically derive field props (label, min, max, step, options, disabled, etc.) from current form values */
+  resolveProps?: (watchValues: FormValues) => Partial<FieldDefinition>;
+  /** Custom field-level cross-field validation; return error message or null */
+  customValidate?: (value: unknown, allValues: FormValues) => string | null;
 }
 
 // ── Section types ─────────────────────────────────────────────────────────────
@@ -81,6 +89,16 @@ export interface SectionDefinition {
   fields: FieldDefinition[];
   /** When set, the section is hidden unless the condition is met */
   visible_when?: VisibilityCondition;
+  /** Optional column placement hint (1-3) for multi-column grid layout */
+  column?: 1 | 2 | 3;
+  /** Optional boolean field name to elevate into the section header */
+  toggleField?: string;
+  /** Optional visual arrangement of fields inside the section */
+  layout?: "grid" | "pills";
+  /** Dynamically disable the header toggle switch based on form values */
+  resolveToggleDisabled?: (watchValues: FormValues) => boolean;
+  /** Optional header status badge computation when toggleField is not in header */
+  resolveActiveBadge?: (watchValues: FormValues) => boolean;
 }
 
 // ── Form schema ───────────────────────────────────────────────────────────────

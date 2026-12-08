@@ -48,7 +48,7 @@ export function OrdersPositionsPage() {
   const { data: accounts = [] } = useAccounts();
   useEffect(() => {
     if (isAdmin && !selectedUserId && accounts.length > 0) {
-      setSelectedUserId(accounts[0]._id);
+      setSelectedUserId(accounts[0].id);
     }
   }, [isAdmin, selectedUserId, accounts]);
 
@@ -74,7 +74,7 @@ export function OrdersPositionsPage() {
       ordersData.data.forEach((res) => {
         (res.orders ?? []).forEach((order: any) => {
           orders.push({
-            bacc_id: order.bacc?._id,
+            bacc_id: order.bacc?.id || order.bacc?._id,
             time: order.completed_time || order.entry_time,
             trading_symbol: order.trading_symbol,
             transaction_type: order.transaction_type,
@@ -101,7 +101,7 @@ export function OrdersPositionsPage() {
       positionsData.data.forEach((res) => {
         (res.positions ?? []).forEach((pos: any) => {
           positions.push({
-            bacc_id: pos.bacc?._id,
+            bacc_id: pos.bacc?.id || pos.bacc?._id,
             product_type: pos.product_type,
             trading_symbol: pos.trading_symbol,
             qty: pos.qty,

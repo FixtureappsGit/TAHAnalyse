@@ -54,7 +54,7 @@ export function StrategySelector({
       </SelectTrigger>
       <SelectContent>
         {strategies.map((s) => (
-          <SelectItem key={s._id} value={s._id}>
+          <SelectItem key={s.id} value={s.id}>
             {s.display_name}
           </SelectItem>
         ))}

@@ -26,7 +26,7 @@ export const instrumentApi = {
 
   /** Angular activateInstrument calls delete(url, data) — data treated as base_url. Replicate correctly. */
   activateInstrument: (id: string, state: number) =>
-    apiRequest({ url: CONSTANTS.API.INSTRUMENT.DELETE_INSTRUMENT, params: { _id: id, state }, client: faqApi }),
+    apiRequest({ url: CONSTANTS.API.INSTRUMENT.DELETE_INSTRUMENT, params: { id, state }, client: faqApi }),
 
   listInstrumentsExpiry: (instrumentId: string, year: string, month: string) =>
     apiRequest({ url: CONSTANTS.API.INSTRUMENT.GET_INSTRUMENTS_EXPIRY, params: { instrument_id: instrumentId, year, month }, client: faqApi }),

@@ -42,14 +42,14 @@ import { EntityTable, PageHeader, StatusBadge, ConfirmDialog, DateRangePicker, n
 import { reportApiService } from "@/services/api/report.api";
 
 const PERIOD_OPTIONS = [
-  { _id: "daily", name: "Daily" },
-  { _id: "monthly", name: "Monthly" },
+  { id: "daily", name: "Daily" },
+  { id: "monthly", name: "Monthly" },
 ];
 
 const INPUT_TYPES = [
-  { _id: "order_matching", name: "Order Matching" },
-  { _id: "state_file", name: "State File" },
-  { _id: "manual", name: "Manual" },
+  { id: "order_matching", name: "Order Matching" },
+  { id: "state_file", name: "State File" },
+  { id: "manual", name: "Manual" },
 ];
 
 export function ReportAlertsPage() {
@@ -168,7 +168,7 @@ export function ReportAlertsPage() {
               <Label>Period *</Label>
               <Select value={form.period} onValueChange={(v) => setForm((f) => ({ ...f, period: v }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{PERIOD_OPTIONS.map((p) => <SelectItem key={p._id} value={p._id}>{p.name}</SelectItem>)}</SelectContent>
+                <SelectContent>{PERIOD_OPTIONS.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <p className="text-xs text-muted-foreground">Strategy configuration (per-report) is available in the view modal.</p>

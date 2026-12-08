@@ -4,7 +4,7 @@ export type LogType = "state" | "log";
 export type LogDisplayType = "detailed" | "short";
 
 export interface LogEntry {
-  _id: string;
+  id: string;
   tid: string;
   dt: string;
   dtype: LogDisplayType;

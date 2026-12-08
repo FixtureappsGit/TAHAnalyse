@@ -1,13 +1,13 @@
 // ── Feed Channel (channel/*, feed/*) ─────────────────────────────────────────
 
 export interface ChannelServer {
-  _id: string;
+  id: string;
   name: string;
   api_url: string;
 }
 
 export interface Channel {
-  _id: string;
+  id: string;
   bname: string;
   login_status: string;
   conn_status: string;

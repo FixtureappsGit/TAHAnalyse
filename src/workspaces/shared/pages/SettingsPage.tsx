@@ -52,9 +52,9 @@ export function SettingsPage() {
     mutationFn: () => {
       if (!account) throw new Error("No account data");
       return accountApi.updateAccount({
-        account_id: account._id,
+        account_id: account.id,
         user: {
-          _id: account.user._id,
+          id: account.user.id,
           full_name: account.user.full_name,
           email: profileForm.email,
           phone: profileForm.phone,

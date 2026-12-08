@@ -12,10 +12,7 @@ import {
   setAccessToken,
   clearAuth,
   setSocketConn,
-  getSocketConn,
-  SocketConn,
 } from "../lib/token";
-import { isSuccess } from "../lib/error-codes";
 import { User, UserRole } from "../types/user";
 import { toast } from "sonner";
 
@@ -57,7 +54,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
       localStorage.removeItem(USER_KEY);
     }
 
-    // Validate token with Django backend (GET account/profile/)
+    // Validate token with Django backend (GET /api/me)
     getProfileAPI()
       .then(() => {
         // Token is valid — nothing to do, user is already set
@@ -75,17 +72,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   const login = async (username: string, password: string): Promise<boolean> => {
     setIsLoading(true);
     try {
+      // Axios throws on non-2xx — no manual response_code check needed
       const res = await loginAPI({ username, password });
 
-      if (!isSuccess(res.response_code)) {
-        toast.error("Login failed. Please check your credentials.");
-        setIsLoading(false);
-        return false;
-      }
-
-      // Map Django response → User type
+      // Map response → User type
       const userData: User = {
-        id:        res.user._id,
+        id:        res.user.id,
         full_name: res.user.full_name,
         email:     res.user.email,
         phone:     res.user.phone,

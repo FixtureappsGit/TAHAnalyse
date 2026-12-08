@@ -11,6 +11,8 @@
  * - Delete (GET thread/delete/ with tid param)
  * - Restart (Inc-10 fix): stop then start
  * - Client-side pagination with selectable page size
+ * - Refresh button (manual refetch)
+ * - Add Strategy button (opens modal to create a new thread)
  */
 
 import { useState, useEffect } from "react";
@@ -27,6 +29,9 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronsRight,
+  RefreshCw,
+  Plus,
+  Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +64,7 @@ import { threadApi } from "@/services/api/thread.api";
 import { toThreadRow } from "@/lib/strategy-helper";
 import { UserSelector, useAccounts } from "@/workspaces/shared";
 import { StatusBadge, PageHeader, ConfirmDialog, notify } from "@/workspaces/shared";
+import { AddStrategyModal } from "@/components/strategy/AddStrategyModal";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 25, 50];
 
@@ -86,7 +92,7 @@ export function ThreadPage() {
   const { data: accounts = [] } = useAccounts();
   useEffect(() => {
     if (isAdmin && !selectedUserId && accounts.length > 0) {
-      setSelectedUserId(accounts[0]._id);
+      setSelectedUserId(accounts[0].id);
     }
   }, [isAdmin, selectedUserId, accounts]);
 
@@ -94,7 +100,7 @@ export function ThreadPage() {
   useEffect(() => { setPage(1); }, [accId, pageSize]);
 
   // ── Data — true server-side pagination ──────────────────────────────────
-  const { data: threadResponse, isLoading } = useQuery({
+  const { data: threadResponse, isLoading, refetch } = useQuery({
     queryKey: ["threads", accId, page, pageSize],
     queryFn: () =>
       threadApi.list({
@@ -154,6 +160,10 @@ export function ThreadPage() {
     },
   });
 
+  // ── Add/Edit Strategy modal ────────────────────────────────────────────────
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [editThread, setEditThread] = useState<Record<string, unknown> | null>(null);
+
   // ── Restart (Inc-10 fix): stop then start ──────────────────────────────────
   const handleRestart = async (tid: string) => {
     notify.info("Restarting strategy...");
@@ -189,13 +199,31 @@ export function ThreadPage() {
         title="Strategy Execution"
         description="Manage running strategy instances"
         actions={
-          isAdmin ? (
-            <UserSelector
-              value={selectedUserId}
-              onValueChange={setSelectedUserId}
-              placeholder="Select user"
-            />
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            {isAdmin && (
+              <UserSelector
+                value={selectedUserId}
+                onValueChange={setSelectedUserId}
+                placeholder="Select user"
+              />
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              title="Refresh"
+            >
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setAddModalOpen(true)}
+              disabled={!accId}
+            >
+              <Plus className="h-4 w-4 mr-1" />
+              Add Strategy
+            </Button>
+          </div>
         }
       />
 
@@ -218,7 +246,7 @@ export function ThreadPage() {
                   <TableHead>State</TableHead>
                   <TableHead>Time</TableHead>
                   <TableHead className="text-center">Status</TableHead>
-                  <TableHead className="w-12" />
+                  <TableHead className="w-[116px]" />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -312,6 +340,20 @@ export function ThreadPage() {
                             )}
                           </Button>
 
+                          {/* One-click Edit Settings */}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => {
+                              setEditThread(row.original as Record<string, unknown>);
+                              setAddModalOpen(true);
+                            }}
+                            title="Edit Settings"
+                          >
+                            <Settings className="h-4 w-4" />
+                          </Button>
+
                           {/* More actions dropdown */}
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -324,6 +366,13 @@ export function ThreadPage() {
                                 <Edit3 className="mr-2 h-4 w-4" />
                                 Rename
                               </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => {
+                                setEditThread(row.original as Record<string, unknown>);
+                                setAddModalOpen(true);
+                              }}>
+                                <Settings className="mr-2 h-4 w-4" />
+                                Edit Settings
+                              </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => handleRestart(row.id)}>
                                 <RotateCw className="mr-2 h-4 w-4" />
                                 Restart
@@ -334,8 +383,8 @@ export function ThreadPage() {
                                   setConfirmState({
                                     open: true,
                                     title: "Delete strategy instance?",
-                                    description: `Are you sure you want to delete "${row.strategy_name}"? This cannot be undone.`,
-                                    confirmLabel: "Delete",
+                                    description: `Are you sure you want to delete "${row.strategy_name}"? This will permanently delete the strategy thread and all associated backend data, logs, and state files. This action cannot be undone.`,
+                                    confirmLabel: "Delete Strategy & Data",
                                     destructive: true,
                                     onConfirm: async () => {
                                       await deleteMutation.mutateAsync(row.id);
@@ -399,6 +448,17 @@ export function ThreadPage() {
           )}
         </div>
       )}
+
+      {/* ── Add/Edit Strategy Modal ─────────────────────────────────────────────── */}
+      <AddStrategyModal
+        open={addModalOpen}
+        onOpenChange={(o) => {
+          setAddModalOpen(o);
+          if (!o) setEditThread(null);
+        }}
+        userId={accId}
+        editThread={editThread}
+      />
 
       <ConfirmDialog
         open={confirmState.open}
