@@ -1,0 +1,279 @@
+name: Deploy TAHAnalyse Frontend
+
+# Push triggers disabled to avoid GitHub Actions billing limits.
+# Re-enable `push` below when Actions billing is resolved.
+on:
+  # push:
+  #   branches:
+  #     - dev
+  #     - main
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Trigger production build and deploy (run from main branch)"
+        type: choice
+        default: build_and_deploy
+        options:
+          - build_and_deploy
+
+concurrency:
+  group: tahanalyse-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TEST_DIR: /opt/algohopper/test/frontend
+  PROD_DIR: /opt/algohopper/prod/frontend
+
+jobs:
+  prebuild:
+    name: Prebuild (Typecheck & Vite Build Check)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Verify Vite production build
+        run: npm run build
+
+  deploy-test:
+    name: Build & Deploy Test (/opt/algohopper/test/frontend)
+    needs: prebuild
+    if: github.event_name == 'push' && github.ref_name == 'dev'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          PORT="${SSH_PORT:-22}"
+          ssh-keyscan -p "$PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Sync, Build & Atomic Deploy (Keep Last 3 Releases)
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SHORT_SHA: ${{ github.sha }}
+        run: |
+          PORT="${SSH_PORT:-22}"
+          SSH_CMD="ssh -i ~/.ssh/deploy_key -p ${PORT} -o BatchMode=yes"
+          TARGET="${TEST_DIR}"
+          RELEASE_NAME="$(date -u +%Y%m%d_%H%M%S)_${SHORT_SHA:0:7}"
+
+          $SSH_CMD "${SSH_USER}@${SSH_HOST}" "
+            set -euo pipefail
+            mkdir -p '${TARGET}/source' '${TARGET}/releases'
+            if [[ ! -f '${TARGET}/.env' ]]; then
+              echo 'ERROR: Missing ${TARGET}/.env on server.'
+              exit 1
+            fi
+          "
+
+          rsync -az --delete \
+            -e "$SSH_CMD" \
+            --exclude='.git/' \
+            --exclude='node_modules/' \
+            --exclude='dist/' \
+            --exclude='.env*' \
+            ./ "${SSH_USER}@${SSH_HOST}:${TARGET}/source/"
+
+          $SSH_CMD "${SSH_USER}@${SSH_HOST}" "
+            set -euo pipefail
+            if ! command -v node >/dev/null 2>&1; then
+              NVM_NODE_BIN=\$(ls -1d \"\$HOME\"/.nvm/versions/node/v22*/bin 2>/dev/null | sort -V | tail -n 1 || true)
+              [ -n \"\$NVM_NODE_BIN\" ] && export PATH=\"\$NVM_NODE_BIN:\$PATH\"
+            fi
+            cd '${TARGET}/source'
+            rm -f .env.production .env.local .env.development
+            cp '${TARGET}/.env' .env
+            npm ci
+            npm run build
+
+            mkdir -p '${TARGET}/releases/${RELEASE_NAME}'
+            cp -a dist/. '${TARGET}/releases/${RELEASE_NAME}/'
+            ln -sfn '${TARGET}/releases/${RELEASE_NAME}' '${TARGET}/current'
+
+            ACTIVE_RELEASE=\$(readlink -f '${TARGET}/current' || true)
+            cd '${TARGET}/releases'
+            ls -1dt */ 2>/dev/null | tail -n +4 | while read -r old_rel; do
+              old_path='${TARGET}/releases/'\"\${old_rel%/}\"
+              if [[ \"\$old_path\" != \"\$ACTIVE_RELEASE\" ]]; then
+                rm -rf \"\$old_path\"
+              fi
+            done
+            echo \"Deployed ${RELEASE_NAME} -> ${TARGET}/current\"
+          "
+
+  prebuild-prod:
+    name: Prebuild Prod (Stage Source & Deps, Wait for Trigger)
+    needs: prebuild
+    if: github.event_name == 'push' && github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          PORT="${SSH_PORT:-22}"
+          ssh-keyscan -p "$PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Stage Prod Source & Validate .env (No Live Build/Deploy Yet)
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: |
+          PORT="${SSH_PORT:-22}"
+          SSH_CMD="ssh -i ~/.ssh/deploy_key -p ${PORT} -o BatchMode=yes"
+          TARGET="${PROD_DIR}"
+
+          $SSH_CMD "${SSH_USER}@${SSH_HOST}" "
+            set -euo pipefail
+            mkdir -p '${TARGET}/source' '${TARGET}/releases'
+            if [[ ! -f '${TARGET}/.env' ]]; then
+              echo 'ERROR: Missing ${TARGET}/.env on server.'
+              exit 1
+            fi
+          "
+
+          rsync -az --delete \
+            -e "$SSH_CMD" \
+            --exclude='.git/' \
+            --exclude='node_modules/' \
+            --exclude='dist/' \
+            --exclude='.env*' \
+            ./ "${SSH_USER}@${SSH_HOST}:${TARGET}/source/"
+
+          $SSH_CMD "${SSH_USER}@${SSH_HOST}" "
+            set -euo pipefail
+            if ! command -v node >/dev/null 2>&1; then
+              NVM_NODE_BIN=\$(ls -1d \"\$HOME\"/.nvm/versions/node/v22*/bin 2>/dev/null | sort -V | tail -n 1 || true)
+              [ -n \"\$NVM_NODE_BIN\" ] && export PATH=\"\$NVM_NODE_BIN:\$PATH\"
+            fi
+            cd '${TARGET}/source'
+            npm ci
+            echo 'Prod source and dependencies staged. Live current symlink untouched.'
+          "
+
+      - name: Post Manual Trigger Instructions
+        run: |
+          {
+            echo "### Prod Frontend Prebuild Complete"
+            echo ""
+            echo "- **Commit:** \`${{ github.sha }}\`"
+            echo "- **Staged Path:** \`${PROD_DIR}/source\`"
+            echo "- **Status:** Typecheck + CI build passed, \`.env\` verified, source & deps staged. **Live \`current\` release untouched.**"
+            echo ""
+            echo "To build and deploy to production, open **Actions → Deploy TAHAnalyse Frontend → Run workflow** on the \`main\` branch."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-prod:
+    name: Build & Deploy Prod (/opt/algohopper/prod/frontend)
+    needs: prebuild
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enforce main branch for prod deploy
+        if: github.ref_name != 'main'
+        run: |
+          echo "ERROR: Production deployment must be triggered from the 'main' branch (got '${{ github.ref_name }}')."
+          exit 1
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          PORT="${SSH_PORT:-22}"
+          ssh-keyscan -p "$PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Sync, Build & Atomic Deploy Prod (Keep Last 3 Releases)
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SHORT_SHA: ${{ github.sha }}
+        run: |
+          PORT="${SSH_PORT:-22}"
+          SSH_CMD="ssh -i ~/.ssh/deploy_key -p ${PORT} -o BatchMode=yes"
+          TARGET="${PROD_DIR}"
+          RELEASE_NAME="$(date -u +%Y%m%d_%H%M%S)_${SHORT_SHA:0:7}"
+
+          $SSH_CMD "${SSH_USER}@${SSH_HOST}" "
+            set -euo pipefail
+            mkdir -p '${TARGET}/source' '${TARGET}/releases'
+            if [[ ! -f '${TARGET}/.env' ]]; then
+              echo 'ERROR: Missing ${TARGET}/.env on server.'
+              exit 1
+            fi
+          "
+
+          rsync -az --delete \
+            -e "$SSH_CMD" \
+            --exclude='.git/' \
+            --exclude='node_modules/' \
+            --exclude='dist/' \
+            --exclude='.env*' \
+            ./ "${SSH_USER}@${SSH_HOST}:${TARGET}/source/"
+
+          $SSH_CMD "${SSH_USER}@${SSH_HOST}" "
+            set -euo pipefail
+            if ! command -v node >/dev/null 2>&1; then
+              NVM_NODE_BIN=\$(ls -1d \"\$HOME\"/.nvm/versions/node/v22*/bin 2>/dev/null | sort -V | tail -n 1 || true)
+              [ -n \"\$NVM_NODE_BIN\" ] && export PATH=\"\$NVM_NODE_BIN:\$PATH\"
+            fi
+            cd '${TARGET}/source'
+            rm -f .env.production .env.local .env.development
+            cp '${TARGET}/.env' .env
+            npm ci
+            npm run build
+
+            mkdir -p '${TARGET}/releases/${RELEASE_NAME}'
+            cp -a dist/. '${TARGET}/releases/${RELEASE_NAME}/'
+            ln -sfn '${TARGET}/releases/${RELEASE_NAME}' '${TARGET}/current'
+
+            ACTIVE_RELEASE=\$(readlink -f '${TARGET}/current' || true)
+            cd '${TARGET}/releases'
+            ls -1dt */ 2>/dev/null | tail -n +4 | while read -r old_rel; do
+              old_path='${TARGET}/releases/'\"\${old_rel%/}\"
+              if [[ \"\$old_path\" != \"\$ACTIVE_RELEASE\" ]]; then
+                rm -rf \"\$old_path\"
+              fi
+            done
+            echo \"Deployed ${RELEASE_NAME} -> ${TARGET}/current\"
+          "
