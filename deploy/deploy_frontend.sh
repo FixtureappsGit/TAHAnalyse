@@ -5,15 +5,37 @@
 set -euo pipefail
 
 ensure_node() {
-  if ! command -v node >/dev/null 2>&1; then
-    local nvm_node_bin
-    nvm_node_bin=$(ls -1d "$HOME"/.nvm/versions/node/v22*/bin 2>/dev/null | sort -V | tail -n 1 || true)
-    if [[ -n "$nvm_node_bin" ]]; then
-      export PATH="${nvm_node_bin}:${PATH}"
-    fi
+  if [[ -n "${NODE_BIN:-}" && -x "${NODE_BIN}/node" ]]; then
+    export PATH="${NODE_BIN}:${PATH}"
   fi
+
+  local current_ver=""
+  if command -v node >/dev/null 2>&1; then
+    current_ver=$(node -v 2>/dev/null || true)
+  fi
+
+  if [[ "$current_ver" != v22.* ]]; then
+    local nvm_node_bin=""
+    local nvm_root
+    for nvm_root in "${NVM_DIR:-}" "${HOME:-}/.nvm" "/root/.nvm"; do
+      [[ -n "$nvm_root" && -d "$nvm_root/versions/node" ]] || continue
+      nvm_node_bin=$(ls -1d "$nvm_root"/versions/node/v22*/bin 2>/dev/null | sort -V | tail -n 1 || true)
+      if [[ -n "$nvm_node_bin" && -x "$nvm_node_bin/node" ]]; then
+        export PATH="${nvm_node_bin}:${PATH}"
+        break
+      fi
+    done
+  fi
+
   if ! command -v node >/dev/null 2>&1; then
-    echo "ERROR: Node.js is not installed or not in PATH."
+    echo "ERROR: Node.js 22 is not installed or not in PATH."
+    exit 1
+  fi
+
+  current_ver=$(node -v 2>/dev/null || true)
+  if [[ "$current_ver" != v22.* ]]; then
+    echo "ERROR: Node.js v22 is required, but found ${current_ver:-unknown} at $(command -v node)."
+    echo "       Set NODE_BIN=/path/to/node22/bin (or NVM_DIR=/path/to/.nvm) in /opt/algohopper/webhook/.env."
     exit 1
   fi
 }
