@@ -74,6 +74,22 @@ main() {
   short_sha=$(git rev-parse --short HEAD)
   echo "Checked out commit: ${short_sha}"
 
+  echo "=== Deployment environment diagnostics ==="
+
+  echo "User: $(whoami)"
+  echo "HOME: $HOME"
+  echo "Node: $(which node)"
+  echo "Node version: $(node -v)"
+  echo "NPM: $(which npm)"
+  echo "NPM version: $(npm -v)"
+
+  echo "ESBUILD_BINARY_PATH: ${ESBUILD_BINARY_PATH:-NOT SET}"
+
+  echo "NPM cache: $(npm config get cache)"
+
+  echo "=== Existing esbuild configuration ==="
+  env | grep -i esbuild || true
+
   npm ci
 
   if [[ "$mode" == "prebuild" ]]; then
