@@ -57,7 +57,7 @@ export function QueueArchiveTab({ qdDates, archiveState, storage, onRefreshAll }
     title: string;
     description: string;
     onConfirm: () => void;
-  }>({ open: false, title: "", description: "", onConfirm: () => {} });
+  }>({ open: false, title: "", description: "", onConfirm: () => { } });
 
   if (archiveState && !metaLoaded) {
     setCutoffInput(archiveState.cutoff ?? "");
@@ -324,6 +324,9 @@ export function QueueArchiveTab({ qdDates, archiveState, storage, onRefreshAll }
               ({(selectedTotalSize / (1024 * 1024)).toFixed(2)} MB in data dir)
             </span>
           )}
+          <span className="text-muted-foreground">
+            • Storage calculated: {storage?.calculated_at ?? "Pending"}
+          </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button

@@ -222,15 +222,18 @@ export function DataCollectionPage() {
     <div className="flex flex-col gap-3 h-full">
       {/* ── Top Summary Strip: Storage, Inode, Masters, Live Poll ──────── */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-        <div className="rounded-md border bg-muted/30 px-3 py-2 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Database className="h-4 w-4 text-muted-foreground" />
-            <div>
+        <div className="rounded-md border bg-muted/30 px-3 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Database className="h-4 w-4 text-muted-foreground shrink-0" />
+            <div className="min-w-0">
               <div className="text-[11px] text-muted-foreground">Data Folder Size</div>
               <div className="text-sm font-semibold">{storageData?.total_data_human ?? "—"}</div>
+              <div className="text-[10px] text-muted-foreground truncate">
+                {storageData?.calculated_at ? `Calculated: ${storageData.calculated_at}` : "Hourly scan pending"}
+              </div>
             </div>
           </div>
-          <span className="text-[11px] text-muted-foreground">{storageData?.total_date_dirs ?? 0} dates</span>
+          <span className="text-[11px] text-muted-foreground shrink-0">{storageData?.total_date_dirs ?? 0} dates</span>
         </div>
 
         <div className="rounded-md border bg-muted/30 px-3 py-2 flex items-center justify-between">
