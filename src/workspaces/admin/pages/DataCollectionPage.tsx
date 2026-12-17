@@ -82,6 +82,7 @@ export function DataCollectionPage() {
   const { data: storageData } = useQuery({
     queryKey: ["dc-storage"],
     queryFn: dataCollectionApi.getStorageStats,
+    refetchInterval: (query) => (query.state.data?.calculating ? 3000 : false),
   });
 
   const { data: mastersData } = useQuery({

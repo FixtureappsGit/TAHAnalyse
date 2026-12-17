@@ -63,6 +63,7 @@ export interface DcStorageStatsResponse {
   cutoff: string | null;
   last_saturday: string | null;
   dates: DcDateStorageRow[];
+  calculating?: boolean;
 }
 
 export interface DcMastersStatus {
