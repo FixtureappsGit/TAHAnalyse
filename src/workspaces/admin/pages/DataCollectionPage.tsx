@@ -153,7 +153,7 @@ export function DataCollectionPage() {
   });
 
   const runData = useMutation({
-    mutationFn: () => dataCollectionApi.runData(dateStr, selectedCategory),
+    mutationFn: () => dataCollectionApi.runData(isoDateStr, selectedCategory),
     onSuccess: () => {
       notify.success("Data collection started");
       queryClient.invalidateQueries({ queryKey: ["dc-run-status-poll"] });
@@ -174,7 +174,7 @@ export function DataCollectionPage() {
   });
 
   const checkDataStatus = useMutation({
-    mutationFn: () => dataCollectionApi.checkDataStatus(dateStr, selectedCategory),
+    mutationFn: () => dataCollectionApi.checkDataStatus(isoDateStr, selectedCategory),
     onSuccess: (data: any) => {
       const result = data?.result?.data ?? {};
       const rows = Object.keys(result).map((key) => ({
@@ -187,7 +187,7 @@ export function DataCollectionPage() {
   });
 
   const splitCategory = useMutation({
-    mutationFn: () => dataCollectionApi.splitCategories(dateStr),
+    mutationFn: () => dataCollectionApi.splitCategories(isoDateStr),
     onSuccess: (data: any) => {
       const ok = (data?.result?.status ?? "").toLowerCase() === "ok";
       ok ? notify.success("Split successful") : notify.error("Split failed");
@@ -196,7 +196,7 @@ export function DataCollectionPage() {
   });
 
   const archiveData = useMutation({
-    mutationFn: () => dataCollectionApi.archieveData(dateStr),
+    mutationFn: () => dataCollectionApi.archieveData(isoDateStr),
     onSuccess: () => {
       notify.success("Archive started");
       queryClient.invalidateQueries({ queryKey: ["dc-archive-status-poll"] });
