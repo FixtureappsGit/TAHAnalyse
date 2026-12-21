@@ -84,6 +84,7 @@ export function AddStrategyModal({
   // In edit mode these are derived from editThread, not from state.
   const [addStrategyId, setAddStrategyId] = useState("");
   const [addBrokerId, setAddBrokerId] = useState("");
+  const [addFeedBrokerId, setAddFeedBrokerId] = useState("");
   const [enabled, setEnabled] = useState(false);
   const [activeSymbolName, setActiveSymbolName] = useState("");
 
@@ -92,11 +93,14 @@ export function AddStrategyModal({
     if (open && !isEdit) {
       setAddStrategyId("");
       setAddBrokerId("");
+      setAddFeedBrokerId("");
       setEnabled(false);
       setActiveSymbolName("");
     }
     if (open && isEdit && editThread) {
       setAddBrokerId("");
+      const existingFeedBa = editThread.feed_ba as Record<string, unknown> | undefined;
+      setAddFeedBrokerId(String(existingFeedBa?.id ?? existingFeedBa?._id ?? ""));
       setEnabled(editThread.status === "enabled");
       const sym = (editThread.settings as Record<string, any> | undefined)?.symbol;
       setActiveSymbolName(sym?.trading_symbol ?? sym?.name ?? "");
@@ -373,6 +377,9 @@ export function AddStrategyModal({
         strategyName,
       );
       (payload as Record<string, unknown>).status = enabled ? "enabled" : "disabled";
+      if (addFeedBrokerId) {
+        (payload as Record<string, unknown>).feed_ba = addFeedBrokerId;
+      }
       (payload as Record<string, unknown>).script =
         (isEdit ? editThread?.script : selectedStrategy?.script) ?? "internal";
       (payload as Record<string, unknown>).script_details =
@@ -389,6 +396,7 @@ export function AddStrategyModal({
       onOpenChange(false);
       setAddStrategyId("");
       setAddBrokerId("");
+      setAddFeedBrokerId("");
       setEnabled(false);
       qc.invalidateQueries({ queryKey: ["threads", userId] });
     },
@@ -449,7 +457,7 @@ export function AddStrategyModal({
           </div>
 
           {!isLoading && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 items-end">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 items-end">
               {/* Strategy selector — disabled in edit (can't change strategy type) */}
               <div className="space-y-1 min-w-0">
                 <Label className="text-xs">Strategy</Label>
@@ -508,12 +516,43 @@ export function AddStrategyModal({
                           key={b.id ?? b._id}
                           value={String(b.id ?? b._id ?? "")}
                         >
-                          {b.name} ({b.params?.client_id ?? "—"})
+                          {b.name} ({String(b.params?.client_id ?? "—")})
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 )}
+              </div>
+
+              {/* Optional Feed Account selector (3-tier waterfall; excludes zerodha_local) */}
+              <div className="space-y-1 min-w-0">
+                <Label className="text-xs">Feed Account (Optional)</Label>
+                <Select
+                  value={addFeedBrokerId || "__auto__"}
+                  onValueChange={(v) => setAddFeedBrokerId(v === "__auto__" ? "" : v)}
+                  disabled={!isEdit && !selectedStrategyId}
+                >
+                  <SelectTrigger className="w-full min-w-0 [&>span]:truncate">
+                    <SelectValue placeholder="Auto (Broker / Common Feed)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__auto__">Auto (Broker / Common Feed)</SelectItem>
+                    {brokerAccounts
+                      .filter(
+                        (b) =>
+                          String(b.name || "").toLowerCase() !== "zerodha_local" &&
+                          String((b as any).api_name || "").toLowerCase() !== "zerodha_local",
+                      )
+                      .map((b) => (
+                        <SelectItem
+                          key={`feed-${b.id ?? b._id}`}
+                          value={String(b.id ?? b._id ?? "")}
+                        >
+                          {b.name} ({String(b.params?.client_id ?? "—")})
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           )}

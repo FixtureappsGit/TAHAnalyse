@@ -1172,10 +1172,10 @@ export function getSchemaForStrategy(
   strikeDiff: number = 1,
 ): FormSchema | null {
   const name = strategyName?.toLowerCase();
-  if (name === "lss_v1") {
+  if (["lss", "lss_v1", "lss_v2", "adj_lss", "adj_lss_v1", "ml", "ml_v1_2"].includes(name)) {
     return getLssV1Schema(strategies, brokers, exchanges, isEdit, strikeDiff);
   }
-  if (name === "orb_v1") {
+  if (["orb", "orb_v1", "dow", "dow_v1", "hlb", "hlb_v1", "hlb_v2", "ma_crossover", "ma_crossover_v1", "rbnd", "rbnd_v1", "manual_opt_buy", "mnul_opt_buy_v1", "gl", "gl_v1"].includes(name)) {
     return getOrbV1Schema(strategies, brokers, exchanges, isEdit, strikeDiff);
   }
   return null;

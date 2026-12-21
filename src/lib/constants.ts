@@ -78,6 +78,19 @@ export const CONSTANTS = {
       UPDATE_CDS: "cdata/updatedatas/",
     },
 
+    FEED_RECORDER: {
+      PRESETS: "feed-recorder/presets/",
+      SCHEDULES: "feed-recorder/schedules/",
+      SCHEDULE_CREATE: "feed-recorder/schedules/create/",
+      SCHEDULE_CANCEL: "feed-recorder/schedules/cancel/",
+      RUN_START: "feed-recorder/run/start/",
+      RUN_STOP: "feed-recorder/run/stop/",
+      RUNS: "feed-recorder/runs/",
+      RUN_LOGS: "feed-recorder/runs/logs/",
+      DATASETS: "feed-recorder/datasets/",
+      DATASET_DELETE: "feed-recorder/datasets/delete/",
+    },
+
     DATA_COLLECTION: {
       LIST_CATEGORIES: "dc/categories/",
       SPLIT_CATEGORY: "dc/category/split/",
@@ -215,6 +228,7 @@ export const CONSTANTS = {
     CHANNELS: "channels",
     REPORTS: "reports",
     DATA_COLLECTION: "data-collection",
+    FEED_RECORDER: "feed-recorder",
     LOGS: "logs",
     SETTINGS: "settings",
     TUTORIAL: "tutorial",

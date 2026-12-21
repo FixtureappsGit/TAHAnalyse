@@ -266,6 +266,16 @@ export function AdminSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
 
+              {/* Feed Recorder */}
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <NavLink to={`${BASE}/feed-recorder`} className={cn("flex items-center gap-2 w-full rounded-md px-2 py-1.5 text-sm transition-colors", isPath("feed-recorder") ? activeCls : idleCls)}>
+                    <Activity className="w-4 h-4 shrink-0" />
+                    {!collapsed && <span>Feed Recorder</span>}
+                  </NavLink>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+
               {/* Logs */}
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>

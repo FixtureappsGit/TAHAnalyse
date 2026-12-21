@@ -16,7 +16,8 @@ export interface ThreadRaw {
   state: "running" | "stopped";
   status: "enabled" | "disabled";
   settings: Record<string, unknown>;
-  ba: { name: string; client_id: string };
+  ba: { name: string; api_name?: string; client_id: string };
+  feed_ba?: { id?: string; name: string; api_name?: string; client_id: string };
   acc_id: string;
   user_id: string;
 }

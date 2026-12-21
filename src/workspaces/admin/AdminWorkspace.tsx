@@ -26,6 +26,7 @@ import { TutorialPage }    from "@/workspaces/shared/pages/TutorialPage";
 import { BrokersPage }      from "@/workspaces/shared/pages/BrokersPage";
 import { ChannelsPage }     from "./pages/ChannelsPage";
 import { DataCollectionPage } from "./pages/DataCollectionPage";
+import { FeedRecorderPage }   from "./pages/FeedRecorderPage";
 import { OrdersPositionsPage } from "@/workspaces/shared/pages/OrdersPositionsPage";
 import { TradeboardListPage } from "@/workspaces/shared/pages/TradeboardListPage";
 import { TradeboardEditorPage } from "@/workspaces/shared/pages/TradeboardEditorPage";
@@ -52,6 +53,7 @@ export default function AdminWorkspace() {
         <Route path="channels"         element={<ChannelsPage />} />
         <Route path="reports"          element={<ReportAlertsPage />} />
         <Route path="data-collection"  element={<DataCollectionPage />} />
+        <Route path="feed-recorder"    element={<FeedRecorderPage />} />
         <Route path="logs"             element={<LogsPage />} />
         <Route path="settings"         element={<SettingsPage />} />
         <Route path="tutorial"         element={<TutorialPage />} />
