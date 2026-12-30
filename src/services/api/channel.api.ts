@@ -33,6 +33,7 @@ export interface Channel {
   server_name?: string;
   channel_status: string;
   login_status: string;
+  socket_state?: number;
   tokens_count?: number;
   slot_ids?: string[];
 }

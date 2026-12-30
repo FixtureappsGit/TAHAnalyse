@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/collapsible";
 import {
   Users, Building2, BarChart3, TrendingUp, ShoppingCart, LayoutDashboard,
-  Radio, FileText, Database, ScrollText, Settings, BookOpen, ChevronRight,
+  Radio, FileSpreadsheet, FileText, Database, ScrollText, Settings, BookOpen, ChevronRight,
   Activity, FlaskConical, LineChart, Layers, Wrench,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -207,6 +207,16 @@ export function AdminSidebar() {
                   <NavLink to={`${BASE}/channels`} className={cn("flex items-center gap-2 w-full rounded-md px-2 py-1.5 text-sm transition-colors", isPath("channels") ? activeCls : idleCls)}>
                     <Radio className="w-4 h-4 shrink-0" />
                     {!collapsed && <span>Channels</span>}
+                  </NavLink>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+
+              {/* Contracts */}
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <NavLink to={`${BASE}/contracts`} className={cn("flex items-center gap-2 w-full rounded-md px-2 py-1.5 text-sm transition-colors", isPath("contracts") ? activeCls : idleCls)}>
+                    <FileSpreadsheet className="w-4 h-4 shrink-0" />
+                    {!collapsed && <span>Contracts</span>}
                   </NavLink>
                 </SidebarMenuButton>
               </SidebarMenuItem>

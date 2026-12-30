@@ -44,6 +44,23 @@ export const CONSTANTS = {
     APP: {
       APP_STATE: "app/state",
       INIT_APP: "app/initialize",
+      RESET_STATE: "app/reset-state",
+      SYNC: "app/sync",
+      LOGS: "app/logs",
+    },
+
+    CONT_ACCOUNT: {
+      LOGIN: "baccount/login",
+      LIST: "baccount/list",
+      SAVE: "baccount/save",
+      UPDATE_TOKEN: "baccount/update-token",
+    },
+
+    CONT_INSTRUMENT: {
+      SEARCH: "instrument/",
+      EXCHANGES: "instrument/exchanges",
+      SEGMENTS: "instrument/segments",
+      MERGE: "instrument/merge",
     },
 
     BROKER: {
@@ -226,6 +243,7 @@ export const CONSTANTS = {
     ORDERS_POSITIONS: "orders-positions",
     TRADEBOARD: "tradeboard",
     CHANNELS: "channels",
+    CONTRACTS: "contracts",
     REPORTS: "reports",
     DATA_COLLECTION: "data-collection",
     FEED_RECORDER: "feed-recorder",

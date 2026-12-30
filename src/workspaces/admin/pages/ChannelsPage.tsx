@@ -246,6 +246,7 @@ export function ChannelsPage() {
               ) : (
                 channels.map((ch: Channel, idx: number) => {
                   const isConnected = ch.channel_status?.toLowerCase() === "connected";
+                  const sockState = ch.socket_state ?? (isConnected ? 2 : 0);
                   const isLoggedIn = ch.login_status?.toLowerCase() === "connected";
                   const targetBroker = ch.api_name || ch.broker_name;
                   return (
@@ -273,8 +274,20 @@ export function ChannelsPage() {
                       </TableCell>
                       <TableCell>
                         <StatusBadge
-                          status={isConnected ? "running" : "stopped"}
-                          label={isConnected ? "Connected" : "Disconnected"}
+                          status={
+                            isConnected
+                              ? sockState === 1
+                                ? "pending"
+                                : "running"
+                              : "stopped"
+                          }
+                          label={
+                            isConnected
+                              ? sockState === 1
+                                ? "Connecting"
+                                : "Connected"
+                              : "Disconnected"
+                          }
                         />
                       </TableCell>
                       <TableCell>
