@@ -16,18 +16,38 @@ import { CONSTANTS } from "@/lib/constants";
 export interface ChannelServer {
   server_name: string;
   api_url: string;
-  test_mode: number;
+  socket_url?: string;
+  test_mode?: number;
+  feed_mode?: number;
+  feed_last_updated_dt?: number;
+  server_status?: string;
 }
 
 export interface Channel {
+  id?: string;
+  account_id?: string;
+  client_id?: string;
   broker_name: string;
+  api_name?: string;
+  priority?: number;
+  server_name?: string;
   channel_status: string;
   login_status: string;
+  tokens_count?: number;
+  slot_ids?: string[];
+}
+
+export interface ChannelListResponse {
+  channel_list: Channel[];
+  feed_mode?: number;
+  last_updated_ts?: number;
+  last_updated_iso?: string;
 }
 
 /** Create a one-off Axios instance for a specific server's api_url */
 function serverClient(apiUrl: string) {
-  const client = axios.create({ baseURL: apiUrl, timeout: 15_000 });
+  const normalizedUrl = apiUrl.replace(/\/+$/, "");
+  const client = axios.create({ baseURL: normalizedUrl, timeout: 20_000 });
   client.interceptors.request.use((config) => {
     const token = getAccessToken();
     if (token && config.headers) {
@@ -40,29 +60,33 @@ function serverClient(apiUrl: string) {
 
 export const channelApi = {
   getServerList: () =>
-    apiRequest<{ server_list: ChannelServer[] }>({
+    apiRequest<{ server_list: ChannelServer[]; count?: number }>({
       url: CONSTANTS.API.CHANNEL.SERVER_LIST,
       client: faqApi,
     }),
 
   getChannelList: (apiUrl: string) =>
     serverClient(apiUrl)
-      .get(CONSTANTS.API.CHANNEL.LIST)
+      .get<ChannelListResponse>(CONSTANTS.API.CHANNEL.LIST)
       .then((res) => res.data),
 
   setServerFeedMode: (mode: boolean, apiUrl: string) =>
     serverClient(apiUrl)
-      .post(`${CONSTANTS.API.CHANNEL.MODE}?test_mode=${mode ? 1 : 0}`, { mode: mode ? 1 : 0 })
+      .put(`${CONSTANTS.API.CHANNEL.MODE}${mode ? 1 : 0}`)
       .then((res) => res.data),
 
-  switchChannel: (bname: string, apiUrl: string) =>
+  switchChannel: (bname: string, apiUrl: string, accountId?: string) =>
     serverClient(apiUrl)
-      .get(CONSTANTS.API.CHANNEL.SWITCH, { params: { bname } })
+      .get(CONSTANTS.API.CHANNEL.SWITCH, {
+        params: accountId ? { bname, account_id: accountId } : { bname },
+      })
       .then((res) => res.data),
 
-  startStopChannel: (bname: string, action: "start" | "stop", apiUrl: string) =>
+  startStopChannel: (bname: string, action: "start" | "stop" | "restart", apiUrl: string, accountId?: string) =>
     serverClient(apiUrl)
-      .get(CONSTANTS.API.CHANNEL.START_STOP, { params: { bname, action } })
+      .get(CONSTANTS.API.CHANNEL.START_STOP, {
+        params: accountId ? { bname, action, account_id: accountId } : { bname, action },
+      })
       .then((res) => res.data),
 
   getConnectionDetails: () =>

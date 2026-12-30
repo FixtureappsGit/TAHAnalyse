@@ -82,6 +82,7 @@ export function DataCollectionPage() {
   const { data: storageData } = useQuery({
     queryKey: ["dc-storage"],
     queryFn: dataCollectionApi.getStorageStats,
+    retry: false,
     refetchInterval: (query) => (query.state.data?.calculating ? 3000 : false),
   });
 
@@ -98,6 +99,7 @@ export function DataCollectionPage() {
   const { data: archiveStateData } = useQuery({
     queryKey: ["dc-archive-state"],
     queryFn: dataCollectionApi.getArchiveState,
+    retry: false,
   });
 
   const { data: logsData } = useQuery({
