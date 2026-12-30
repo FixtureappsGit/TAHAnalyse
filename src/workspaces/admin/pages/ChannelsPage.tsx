@@ -63,7 +63,7 @@ export function ChannelsPage() {
     (s) => s.server_name === selectedServer
   );
 
-  // ── Channel list (dynamic server URL + live WS polling) ──────────────────
+  // ── Channel list (dynamic server URL) ────────────────────────────────────
   const {
     data: channelResp,
     isLoading: channelsLoading,
@@ -74,7 +74,7 @@ export function ChannelsPage() {
     queryKey: ["channels", currentServer?.api_url],
     queryFn: () => channelApi.getChannelList(currentServer!.api_url),
     enabled: !!currentServer?.api_url,
-    refetchInterval: 5000,
+    retry: 0,
   });
 
   const channels: Channel[] = channelResp?.channel_list ?? [];
