@@ -182,7 +182,10 @@ export function ContractsPage() {
       notify.success(res.msg || "Contracts operation completed");
       invalidateAll();
     },
-    onError: (err) => notify.error(formatApiError(err, "Contracts sync failed")),
+    onError: (err) => {
+      notify.error(formatApiError(err, "Contracts sync failed"));
+      invalidateAll();
+    },
   });
 
   const resetStateMutation = useMutation({
